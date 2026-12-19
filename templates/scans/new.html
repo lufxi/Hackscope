@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf %}
+{% block title %}New scan{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">New security scan</h1>
+<form method="post" class="panel" novalidate>{{ csrf() }}
+  <div class="mb-3" style="max-width:520px">
+    <label class="form-label" for="t">Target domain or IP</label>
+    <input class="form-control" id="t" name="target" value="{{ target }}" placeholder="example.com" maxlength="255" required>
+    <div class="form-text">Enter a hostname such as example.com. Private and localhost addresses are blocked.</div>
+  </div>
+  <fieldset class="mb-3"><legend class="form-label fs-6">Assessment modules</legend>
+    <div class="row g-2">
+    {% for m in modules %}
+      <div class="col-md-6"><label class="mod-opt d-block">
+        <input class="form-check-input me-2" type="checkbox" name="modules" value="{{ m.key }}" {{ 'checked' if m.key in selected }}>
+        <strong>{{ m.label }}</strong><div class="small text-secondary ms-4">{{ m.desc }}</div></label></div>
+    {% endfor %}
+    </div>
+  </fieldset>
+  <div class="form-check mb-3">
+    <input class="form-check-input" type="checkbox" id="auth" name="authorized" value="yes">
+    <label class="form-check-label" for="auth">I own this target or have written permission to test it. This confirmation is logged.</label>
+  </div>
+  <button class="btn btn-accent">Start scan</button>
+</form>
+{% endblock %}

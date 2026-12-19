@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% from "_macros.html" import sev, status_badge, pager %}
+{% block title %}History{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Scan history</h1>
+<form class="row g-2 mb-3" method="get">
+  <div class="col-md-5"><input class="form-control" name="q" value="{{ term }}" placeholder="Search by target" aria-label="Search by target"></div>
+  <div class="col-md-3"><select class="form-select" name="level" aria-label="Risk level">
+    <option value="">All risk levels</option>{% for s in SEVERITIES %}<option {{ 'selected' if level==s }}>{{ s }}</option>{% endfor %}</select></div>
+  <div class="col-auto"><button class="btn btn-outline-secondary">Filter</button></div>
+</form>
+<form method="get" action="{{ url_for('scans.compare') }}">
+<div class="panel">
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <span class="text-secondary small">Tick two completed scans of the same target to compare them.</span>
+    <button class="btn btn-accent btn-sm" id="cmpBtn" disabled>Compare selected</button>
+  </div>
+  <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+    <thead><tr><th></th><th>#</th><th>Target</th><th>Status</th><th>Risk</th><th>Findings</th><th>Started (UTC)</th>{% if current_user.is_admin %}<th>User</th>{% endif %}<th></th></tr></thead>
+    {% for s in page.items %}
+    <tr><td>{% if s.status=='completed' %}<input class="form-check-input cmp" type="checkbox" name="ids" value="{{ s.id }}" aria-label="Select scan {{ s.id }}">{% endif %}</td>
+      <td>{{ s.id }}</td><td>{{ s.target }}</td><td>{{ status_badge(s.status) }}</td>
+      <td>{% if s.status=='completed' %}{{ s.risk_score }} {{ sev(s.risk_level) }}{% else %}-{% endif %}</td>
+      <td>{{ s.findings|length }}</td><td>{{ s.started_at.strftime('%Y-%m-%d %H:%M') }}</td>
+      {% if current_user.is_admin %}<td>{{ s.user.username }}</td>{% endif %}
+      <td class="text-end"><a href="{{ url_for('scans.detail', scan_id=s.id) }}">Open</a></td></tr>
+    {% else %}<tr><td colspan="9" class="text-secondary py-3">No scans match. <a href="{{ url_for('scans.new') }}">Start a new scan</a>.</td></tr>{% endfor %}
+  </table></div>
+  {{ pager(page, 'scans.history', q=term, level=level) }}
+</div>
+</form>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/history.js') }}"></script>{% endblock %}

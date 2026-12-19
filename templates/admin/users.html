@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf %}
+{% block title %}Users{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">User management</h1>
+<div class="panel"><div class="table-responsive"><table class="table align-middle mb-0">
+  <thead><tr><th>Username</th><th>Email</th><th>Role</th><th>Scans</th><th>Joined</th><th></th></tr></thead>
+  {% for u, n in rows %}<tr><td>{{ u.username }}</td><td>{{ u.email }}</td><td>{{ u.role }}</td><td>{{ n }}</td>
+    <td>{{ u.created_at.strftime('%Y-%m-%d') }}</td>
+    <td class="text-end">{% if u.id != current_user.id %}
+      <form class="d-inline" method="post" action="{{ url_for('admin.set_role', user_id=u.id) }}">{{ csrf() }}
+        <input type="hidden" name="role" value="{{ 'analyst' if u.role=='admin' else 'admin' }}">
+        <button class="btn btn-sm btn-outline-secondary">Make {{ 'analyst' if u.role=='admin' else 'admin' }}</button></form>
+      <form class="d-inline" method="post" action="{{ url_for('admin.delete_user', user_id=u.id) }}">{{ csrf() }}
+        <button class="btn btn-sm btn-outline-danger" onclick="return confirm('Delete this user and all their scans?')">Delete</button></form>
+    {% else %}<span class="text-secondary small">You</span>{% endif %}</td></tr>{% endfor %}
+</table></div></div>
+{% endblock %}

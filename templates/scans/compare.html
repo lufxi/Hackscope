@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% from "_macros.html" import sev %}
+{% block title %}Compare scans{% endblock %}
+{% block content %}
+<h1 class="h3 mb-1">Comparison for {{ a.target }}</h1>
+<p class="text-secondary">Baseline <a href="{{ url_for('scans.detail', scan_id=a.id) }}">#{{ a.id }}</a> ({{ a.started_at.strftime('%Y-%m-%d') }}) against
+  latest <a href="{{ url_for('scans.detail', scan_id=b.id) }}">#{{ b.id }}</a> ({{ b.started_at.strftime('%Y-%m-%d') }})</p>
+<div class="row g-3 mb-3">
+  <div class="col-md-4"><div class="stat"><div class="n">{{ a.risk_score }} → {{ b.risk_score }}</div>Risk score</div></div>
+  <div class="col-md-4"><div class="stat {{ 'crit' if delta > 0 }}"><div class="n">{{ '%+d'|format(delta) }}</div>
+    {{ 'Risk increased' if delta > 0 else ('Risk decreased' if delta < 0 else 'No change in score') }}</div></div>
+  <div class="col-md-4"><div class="stat"><div class="n">{{ resolved|length }} fixed, {{ new|length }} new</div>{{ unchanged|length }} unchanged</div></div>
+</div>
+{% macro block(title, items, note) %}
+<div class="panel mb-3"><h2>{{ title }} ({{ items|length }})</h2>
+{% for f in items %}<div class="d-flex gap-2 py-1 border-top">{{ sev(f.severity) }}<div><strong>{{ f.title }}</strong><div class="small text-secondary">{{ f.module }}</div></div></div>
+{% else %}<p class="text-secondary mb-0">{{ note }}</p>{% endfor %}</div>
+{% endmacro %}
+{{ block('Resolved since baseline', resolved, 'Nothing was resolved.') }}
+{{ block('New findings', new, 'No new findings appeared.') }}
+{{ block('Unchanged', unchanged, 'No findings carried over.') }}
+<a href="{{ url_for('scans.history') }}">Back to history</a>
+{% endblock %}

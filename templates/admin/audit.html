@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% from "_macros.html" import pager %}
+{% block title %}Audit log{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Audit log</h1>
+<div class="panel"><div class="table-responsive"><table class="table table-sm mb-0">
+  <thead><tr><th>Time (UTC)</th><th>User</th><th>Action</th><th>Detail</th><th>IP</th></tr></thead>
+  {% for l in page.items %}<tr><td>{{ l.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td><td>{{ l.username or '-' }}</td>
+    <td>{{ l.action }}</td><td class="small">{{ l.detail }}</td><td class="small">{{ l.ip }}</td></tr>{% endfor %}
+</table></div>{{ pager(page, 'admin.audit') }}</div>
+{% endblock %}

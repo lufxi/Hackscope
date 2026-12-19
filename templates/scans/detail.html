@@ -1,0 +1,51 @@
+{% extends "base.html" %}{% from "_macros.html" import sev, status_badge, csrf %}
+{% block title %}Scan #{{ scan.id }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div><h1 class="h3 mb-1">{{ scan.target }}</h1>
+    <div class="text-secondary small">Scan #{{ scan.id }} by {{ scan.user.username }} on {{ scan.started_at.strftime('%Y-%m-%d %H:%M') }} UTC
+      {% if scan.duration is not none %}(took {{ scan.duration }}s){% endif %} {{ status_badge(scan.status) }}</div></div>
+  <div class="d-flex gap-2">
+    {% if scan.status == 'completed' %}<a class="btn btn-accent" href="{{ url_for('scans.report', scan_id=scan.id) }}">Download PDF report</a>{% endif %}
+    {% if current_user.is_admin %}
+    <form method="post" action="{{ url_for('scans.delete', scan_id=scan.id) }}">{{ csrf() }}
+      <button class="btn btn-outline-danger" onclick="return confirm('Delete this scan?')">Delete</button></form>{% endif %}
+  </div>
+</div>
+
+{% if scan.status == 'running' %}
+<div class="panel" id="progress" data-url="{{ url_for('scans.status', scan_id=scan.id) }}">
+  <h2>Scan in progress</h2>
+  <div class="progress" role="progressbar" aria-label="Scan progress"><div class="progress-bar progress-bar-striped progress-bar-animated" style="width:5%">0%</div></div>
+  <p class="small text-secondary mt-2 mb-0">This page refreshes automatically when the scan finishes.</p>
+</div>
+{% elif scan.status == 'failed' %}
+<div class="alert alert-danger">{{ scan.notes or 'The scan failed.' }}</div>
+{% else %}
+<div class="row g-3 mb-3">
+  <div class="col-lg-4"><div class="panel h-100">
+    <div class="text-secondary small">Risk score</div>
+    <div class="score">{{ scan.risk_score }}<small class="fs-5 text-secondary">/100</small></div>
+    <div class="my-2">{{ sev(scan.risk_level) }}</div>
+    <div class="score-bar mt-3"><i style="left:calc({{ scan.risk_score }}% - 2px)"></i></div>
+  </div></div>
+  <div class="col-lg-8"><div class="panel h-100"><h2>Findings by severity</h2>
+    <div class="row text-center">{% for s in SEVERITIES %}
+      <div class="col-3"><div class="fs-2 fw-bold">{{ counts[s] }}</div>{{ sev(s) }}</div>{% endfor %}</div>
+    <p class="small text-secondary mt-3 mb-0">Modules run: {% for k in scan.modules.split(',') %}{{ labels.get(k, k) }}{{ ', ' if not loop.last }}{% endfor %}</p>
+  </div></div>
+</div>
+{% if scan.notes %}<div class="alert alert-warning small"><strong>Some modules had problems:</strong><br>{{ scan.notes }}</div>{% endif %}
+<h2 class="h5">Findings</h2>
+{% for f in findings %}
+<div class="finding f-{{ f.severity|lower }}">
+  <div class="d-flex justify-content-between gap-2"><strong>{{ f.title }}</strong>{{ sev(f.severity) }}</div>
+  <div class="small text-secondary mb-2">{{ labels.get(f.module, f.module) }}</div>
+  <p class="mb-1">{{ f.description }}</p>
+  <p class="mb-1"><strong>Fix:</strong> {{ f.recommendation }}</p>
+  {% if f.evidence %}<div class="evidence">{{ f.evidence }}</div>{% endif %}
+</div>
+{% else %}<div class="panel text-secondary">No findings. The selected checks did not detect any issues.</div>{% endfor %}
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/scan.js') }}"></script>{% endblock %}

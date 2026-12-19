@@ -1,0 +1,35 @@
+{% extends "base.html" %}{% from "_macros.html" import sev, status_badge %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Security dashboard</h1>
+  <a class="btn btn-accent" href="{{ url_for('scans.new') }}">Start a scan</a>
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-3"><div class="stat"><div class="n">{{ stats.total }}</div>Total scans</div></div>
+  <div class="col-6 col-lg-3"><div class="stat"><div class="n">{{ stats.targets }}</div>Targets assessed</div></div>
+  <div class="col-6 col-lg-3"><div class="stat"><div class="n">{{ stats.avg }}<small class="fs-6">/100</small></div>Average risk score</div></div>
+  <div class="col-6 col-lg-3"><div class="stat crit"><div class="n">{{ stats.critical }}</div>Critical findings (latest scans)</div></div>
+</div>
+<div class="row g-3" id="charts" data-url="{{ url_for('dashboard.data') }}">
+  <div class="col-lg-4"><div class="panel"><h2>Severity distribution</h2><div class="chart-box"><canvas id="sevChart"></canvas></div></div></div>
+  <div class="col-lg-8"><div class="panel"><h2>Risk score over time</h2><div class="chart-box"><canvas id="trendChart"></canvas></div></div></div>
+  <div class="col-12"><div class="panel"><h2>Findings per module</h2><div class="chart-box"><canvas id="modChart"></canvas></div></div></div>
+</div>
+<div class="panel mt-3">
+  <h2>Recent scans</h2>
+  {% if recent %}
+  <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+    <thead><tr><th>Target</th><th>Status</th><th>Risk</th><th>Started (UTC)</th><th></th></tr></thead>
+    {% for s in recent %}<tr><td>{{ s.target }}</td><td>{{ status_badge(s.status) }}</td>
+      <td>{% if s.status=='completed' %}{{ s.risk_score }} {{ sev(s.risk_level) }}{% else %}-{% endif %}</td>
+      <td>{{ s.started_at.strftime('%Y-%m-%d %H:%M') }}</td>
+      <td class="text-end"><a href="{{ url_for('scans.detail', scan_id=s.id) }}">Open</a></td></tr>{% endfor %}
+  </table></div>
+  {% else %}<p class="text-secondary mb-0">No scans yet. <a href="{{ url_for('scans.new') }}">Run your first scan</a> to fill the charts.</p>{% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}
